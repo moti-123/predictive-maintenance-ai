@@ -49,8 +49,11 @@ def explain(r: Reading):
     key = os.getenv("GROQ_API_KEY")
     if not key:
         return {**res, "explanation": fallback, "source": "rules"}
-    prompt = (f"Machine reading: {r.model_dump()}. Model result: {res}. In under 100 words, "
-              "explain the risk to a technician and suggest checks. Use only this data.")
+    prompt = (f"Machine reading: {r.model_dump()}. Model result: {res}. "
+              "Wear is in minutes; the dataset range is about 0 to 250. "
+              "In under 80 words of plain text without markdown, explain the model result. "
+              "Do not invent limits or faults. Suggest checks only for the listed factors; "
+              "if there are none, say routine monitoring is enough.")
     try:
         out = httpx.post("https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {key}"}, timeout=30,
