@@ -1,21 +1,63 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Predictive Maintenance AI</title>
-<style>body{font:16px system-ui;max-width:460px;margin:auto;padding:20px}label{display:block;margin:10px 0}
-input,select,button{width:100%;padding:9px;font:inherit;box-sizing:border-box}#out{margin-top:16px;white-space:pre-wrap}</style>
-<h1>Predictive Maintenance AI</h1><p>Advanced Industrial ML Project</p>
+<style>
+:root{--bg:#dfe5ea;--panel:#fff;--ink:#132a3e;--mute:#566b7d;--line:#c3ced8;--accent:#f2a900;--ok:#16845b;--bad:#c93a2b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c28;--panel:#182a3a;--ink:#e8eff5;--mute:#a3b6c6;--line:#30485d;--ok:#47c794;--bad:#ff7b6b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:#132a3e;color:#fff;padding:22px max(16px,calc((100% - 960px)/2));border-bottom:8px solid;border-image:repeating-linear-gradient(135deg,#f2a900 0 14px,#132a3e 14px 28px) 8}
+h1{margin:0;font-size:1.9rem}header p{margin:2px 0 0;opacity:.8}
+main{max-width:992px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:.9rem;color:var(--mute)}
+input,select{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:5px}
+option{background:var(--panel)}:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:5px;padding:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.go{grid-column:1/-1;background:var(--accent);border-color:var(--accent);color:#132a3e;font-weight:700}
+button:hover{filter:brightness(1.08)}button:disabled{opacity:.6;cursor:wait}
+.samples{display:flex;gap:8px;margin-bottom:14px}.samples button{flex:1}
+svg{display:block;width:100%;max-width:300px;margin:auto}path{fill:none;stroke-width:18;stroke:var(--line)}
+#arc{stroke:var(--ok);stroke-dasharray:0 100;transition:stroke-dasharray .8s,stroke .3s}
+text{fill:var(--ink);font-size:34px;font-weight:700;text-anchor:middle}
+#status{text-align:center;font-size:1.25rem;font-weight:700;margin:8px 0}#why{white-space:pre-wrap;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){#arc{transition:none}}
+</style></head><body>
+<header><h1>Predictive Maintenance AI</h1><p>Check a machine’s failure risk from its sensor readings.</p></header>
+<main>
+<section>
+<div class="samples"><button type="button" data-s="M,300,309.7,1505,38.3,103">Normal sample</button><button type="button" data-s="L,302,310,1350,65,210">Risky sample</button></div>
 <form id="f">
 <label>Type<select name="type"><option>L</option><option>M</option><option>H</option></select></label>
-<label>Air temperature (K)<input name="air_temp" type="number" step="0.1" value="300"></label>
-<label>Process temperature (K)<input name="process_temp" type="number" step="0.1" value="310"></label>
-<label>Speed (rpm)<input name="rpm" type="number" value="1500"></label>
-<label>Torque (Nm)<input name="torque" type="number" step="0.1" value="40"></label>
-<label>Tool wear (min)<input name="wear" type="number" value="100"></label>
-<button>Analyse</button></form><div id="out"></div>
+<label>Air temperature (K)<input name="air_temp" type="number" step="0.1" min="290" max="310" value="300" required></label>
+<label>Process temperature (K)<input name="process_temp" type="number" step="0.1" min="300" max="320" value="310" required></label>
+<label>Speed (rpm)<input name="rpm" type="number" min="1000" max="3000" value="1500" required></label>
+<label>Torque (Nm)<input name="torque" type="number" step="0.1" min="0" max="90" value="40" required></label>
+<label>Tool wear (min)<input name="wear" type="number" min="0" max="300" value="100" required></label>
+<button class="go" id="go">Analyse</button></form>
+</section>
+<section aria-live="polite">
+<svg viewBox="0 0 200 115" role="img" aria-label="Failure risk gauge"><path d="M20 100A80 80 0 0 1 180 100"/><path id="arc" pathLength="100" d="M20 100A80 80 0 0 1 180 100"/><text id="pct" x="100" y="98">–</text></svg>
+<div id="status">Ready</div><div id="why">Enter readings or pick a sample, then press Analyse.</div>
+</section>
+</main>
 <script>
-f.onsubmit=async e=>{e.preventDefault();out.textContent="Checking…";
-try{const r=await fetch("/explain",{method:"POST",headers:{"Content-Type":"application/json"},
-body:JSON.stringify(Object.fromEntries(new FormData(f)))});
-if(!r.ok)throw 0;const d=await r.json();
-out.textContent=(d.failure_risk?"⚠️ Failure risk":"✅ Looks normal")+" ("+(d.probability*100).toFixed(1)+"%)\n\n"+d.explanation}
-catch{out.textContent="Request failed. Check the input ranges."}};
-</script>
+const $=id=>document.getElementById(id),f=$("f");
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{
+  b.dataset.s.split(",").forEach((v,i)=>f.elements[i].value=v);f.requestSubmit();});
+f.onsubmit=async e=>{e.preventDefault();
+  if($("go").disabled)return;
+  $("go").disabled=true;$("status").textContent="Checking…";$("status").style.color="";$("why").textContent="";
+  try{
+    const r=await fetch("/explain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(f)))});
+    if(!r.ok)throw 0;
+    const d=await r.json(),p=d.probability*100,c=d.failure_risk?"var(--bad)":"var(--ok)";
+    $("arc").style.strokeDasharray=p+" 100";$("arc").style.stroke=c;
+    $("pct").textContent=p.toFixed(1)+"%";$("status").style.color=c;
+    $("status").textContent=d.failure_risk?"Failure risk":"Looks normal";
+    $("why").textContent=d.explanation;
+  }catch{
+    $("arc").style.strokeDasharray="0 100";$("pct").textContent="–";
+    $("status").textContent="Request failed";$("why").textContent="Check the input ranges and try again.";
+  }finally{$("go").disabled=false;}
+};
+</script></body></html>
+
